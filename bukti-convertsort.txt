@@ -1,0 +1,25 @@
+const convertSort = (
+  type: string,
+  queryStringParameters: QueryStringParameters
+): SortType[] => {
+  const sortArray: SortType[] = [];
+  const { sort_by: sortBy, sort_key: sortKey, limit } = queryStringParameters;
+  let { order } = queryStringParameters;
+  if (sortBy) {
+    order = order ?? 'asc';
+    const queryParam = mapQueryStringFieldToDbField(type, { name: sortBy });
+    Object.keys(queryParam ?? {}).map((key) => sortArray.push({ column: key, order }));
+  } else if (sortKey) {
+    sortKey.map((item) => {
+      order = item.startsWith('-') ? 'desc' : 'asc';
+      const queryParam = mapQueryStringFieldToDbField(type, { name: item.replace(/^[+-]/, '') });
+      return Object.keys(queryParam ?? {}).map((key) => sortArray.push({ column: key, order }));
+    });
+  }
+
+  if (limit !== 'null') {
+    sortArray.push({ column: defaultSortColumn, order: defaultSortOrder });
+  }
+
+  return sortArray;
+};

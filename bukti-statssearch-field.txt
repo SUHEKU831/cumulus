@@ -1,0 +1,17 @@
+22:  aggregatedfield: string,
+43:  field: string,
+69:  readonly field: string;
+72:    const { field, ...queryStringParameters } = event.queryStringParameters || {};
+74:    this.field = field ?? 'status';
+89:          key: result[row].aggregatedfield,
+99:        field: this.field,
+206:    const normalizedKey = this.field === 'error.Error.keyword' ? 'error.Error' : this.field;
+209:      query.select(knex.raw(`${root} ->> '${nested.join('.')}' as aggregatedfield`));
+211:      query.select(`${this.tableName}.${normalizedKey} as aggregatedfield`);
+215:      .groupBy('aggregatedfield')
+216:      .orderBy([{ column: 'count', order: 'desc' }, { column: 'aggregatedfield' }]);
+247:    const fieldName = infixMapping[this.tableName];
+249:      searchQuery.whereLike(`${this.tableName}.${fieldName}`, `%${infix}%`);
+252:      searchQuery.whereLike(`${this.tableName}.${fieldName}`, `${prefix}%`);
+257:   * Builds queries for term fields
+270:    if (this.field?.includes('error.Error')) {

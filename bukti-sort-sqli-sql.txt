@@ -1,0 +1,3 @@
+mapped key: error.Error') OR 1=1 --
+json expr : error ->> 'Error') OR 1=1 --'
+SQL final : select "granules".* from "granules" order by (granules.error ->> 'Error') OR 1=1 --') asc

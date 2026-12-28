@@ -1,0 +1,67 @@
+  provider: providerMapping,
+  rule: ruleMapping,
+  reconciliationReport: reconciliationReportMapping,
+};
+
+const toSnakeCase = (str: string) =>
+  str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+
+const mapNestedKey = (
+  type: string,
+  key: string
+): string | undefined => {
+  const normalizedKey = key === 'error.Error.keyword' ? 'error.Error' : key;
+
+  const [root, ...nested] = normalizedKey.split('.');
+
+  const allowedRoots = nestedRootsByType[type];
+  if (!allowedRoots || !allowedRoots.has(root)) {
+    return undefined;
+  }
+
+  const mappedRoot = toSnakeCase(root);
+  if (nested.length === 0) return mappedRoot;
+  return [mappedRoot, ...nested].join('.');
+};
+
+/**
+ * Map query string field to db field
+ *
+ * @param type - query record type
+ * @param queryField - query field
+ * @param queryField.name - query field value
+ * @param [queryField.value] - query field value
+ * @returns db field
+ */
+export const mapQueryStringFieldToDbField = (
+  type: string,
+  queryField: { name: string; value?: string }
+): Record<string, any> | undefined => {
+  const typeMapping = supportedMappings[type];
+
+  if (!typeMapping) {
+    log.warn(`No mapping found for type: ${type}`);
+    return undefined;
+  }
+
+  // Exact match (typed + custom logic)
+  const exactMapper = typeMapping[queryField.name];
+  if (exactMapper) {
+    return exactMapper(queryField.value);
+  }
+
+  // Nested fallback with type inference
+  if (queryField.name.includes('.')) {
+    const mappedKey = mapNestedKey(type, queryField.name);
+    if (mappedKey) {
+      return {
+        [mappedKey]: queryField.value,
+      };
+    }
+  }
+
+  log.warn(
+    `No db mapping field found for type: ${type}, field ${JSON.stringify(queryField)}`
+  );
+  return undefined;
+};

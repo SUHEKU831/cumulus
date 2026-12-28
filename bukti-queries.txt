@@ -1,0 +1,51 @@
+ * @param type - query record type
+ * @param queryStringParameters - query string parameters
+ * @returns db query parameters
+ */
+export const convertQueryStringToDbQueryParameters = (
+  type: string,
+  queryStringParameters: QueryStringParameters
+): DbQueryParameters => {
+  const {
+    limit,
+    page,
+    prefix,
+    infix,
+    fields,
+    estimateTableRowCount,
+    includeFullRecord,
+    countOnly,
+  } = queryStringParameters;
+
+  const dbQueryParameters: DbQueryParameters = {};
+  dbQueryParameters.page = Number.parseInt(page ?? '1', 10);
+  if (limit !== 'null') {
+    dbQueryParameters.limit = Number.parseInt(limit ?? '10', 10);
+    dbQueryParameters.offset = (dbQueryParameters.page - 1) * dbQueryParameters.limit;
+  }
+  if (typeof infix === 'string') dbQueryParameters.infix = infix;
+  if (typeof prefix === 'string') dbQueryParameters.prefix = prefix;
+  if (typeof fields === 'string') dbQueryParameters.fields = fields.split(',');
+  dbQueryParameters.estimateTableRowCount = (estimateTableRowCount === 'true');
+  dbQueryParameters.includeFullRecord = (includeFullRecord === 'true');
+  dbQueryParameters.countOnly = (countOnly === 'true');
+  dbQueryParameters.sort = convertSort(type, queryStringParameters);
+
+  // remove reserved words (that are not fields)
+  const fieldParams = omit(queryStringParameters, reservedWords);
+  // determine which search strategy should be applied
+  // options are term, terms, range, exists and not in
+  const fieldsList = Object.entries(fieldParams).map(([name, value]) => ({ name, value }));
+
+  // for each search strategy, get all parameters and convert them to db parameters
+  Object.keys(regexes).forEach((k: string) => {
+    const matchedFields = fieldsList.filter((f) => f.name.match(regexes[k]));
+    if (matchedFields && matchedFields.length > 0 && convert[k]) {
+      const queryParams = convert[k](type, matchedFields, regexes[k]);
+      Object.assign(dbQueryParameters, queryParams);
+    }
+  });
+
+  log.debug(`convertQueryStringToDbQueryParameters returns ${JSON.stringify(dbQueryParameters)}`);
+  return dbQueryParameters;
+};

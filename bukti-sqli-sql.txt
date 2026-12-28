@@ -1,0 +1,21 @@
+=== PAYLOAD ===
+error.Error') OR 1=1 --
+=== GENERATED SQL ===
+(error ->> 'Error') OR 1=1 --') = ?
+=== BINDINGS ===
+[ 'x' ]
+
+=== PAYLOAD ===
+error.Error') UNION SELECT 1,2,3 --
+=== GENERATED SQL ===
+(error ->> 'Error') UNION SELECT 1,2,3 --') = ?
+=== BINDINGS ===
+[ 'x' ]
+
+=== PAYLOAD ===
+error.Error')); DROP TABLE granules; --
+=== GENERATED SQL ===
+(error ->> 'Error')); DROP TABLE granules; --') = ?
+=== BINDINGS ===
+[ 'x' ]
+
